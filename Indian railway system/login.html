@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indian Railway | Royal Portal Login</title>
+    <meta name="description"
+        content="Login to the Indian Railway Royal Passenger Portal for booking tickets, checking PNR status, and exploring the railway network.">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;800;900&family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+</head>
+
+<body>
+    <!-- Animated background -->
+    <div class="bg-mesh"></div>
+    <div class="bg-particles" id="particles"></div>
+
+    <div class="login-wrapper">
+        <!-- Left - Branding Panel -->
+        <div class="branding-panel">
+            <div class="brand-content">
+                <div class="brand-logo">
+                    <ion-icon name="train-outline"></ion-icon>
+                </div>
+                <h1>I<span class="highlight">R</span></h1>
+                <p class="tagline">National Passenger Portal</p>
+                <!-- Login Art Image -->
+                <div style="margin:1.5rem 0;border-radius:14px;overflow:hidden;box-shadow:0 6px 32px rgba(0,0,0,0.25);">
+                    <img src="{{ url_for('static', filename='images/login-art.png') }}" alt="Indian Railways"
+                        style="width:100%;height:160px;object-fit:cover;display:block;">
+                </div>
+                <div class="feature-list">
+                    <div class="feature-item">
+                        <ion-icon name="shield-checkmark-outline"></ion-icon>
+                        <span>Secure & Encrypted</span>
+                    </div>
+                    <div class="feature-item">
+                        <ion-icon name="flash-outline"></ion-icon>
+                        <span>Lightning Fast Booking</span>
+                    </div>
+                    <div class="feature-item">
+                        <ion-icon name="map-outline"></ion-icon>
+                        <span>Live Network Map</span>
+                    </div>
+                    <div class="feature-item">
+                        <ion-icon name="analytics-outline"></ion-icon>
+                        <span>Real-time Analytics</span>
+                    </div>
+                </div>
+            </div>
+            <div class="brand-footer">
+                <small>&copy; 2026 Indian Railways. All rights reserved.</small>
+            </div>
+        </div>
+
+        <!-- Right - Auth Form Panel -->
+        <div class="auth-panel">
+            <!-- Login Form -->
+            <div class="auth-form-container" id="loginContainer">
+                <div class="auth-header">
+                    <h2>Welcome Back</h2>
+                    <p>Sign in to access your railway portal</p>
+                </div>
+
+                <form id="loginForm" class="auth-form">
+                    <div class="form-field">
+                        <label for="loginEmail">
+                            <ion-icon name="mail-outline"></ion-icon>
+                            Email Address
+                        </label>
+                        <input type="email" id="loginEmail" placeholder="you@example.com" required autocomplete="email">
+                    </div>
+                    <div class="form-field">
+                        <label for="loginPassword">
+                            <ion-icon name="lock-closed-outline"></ion-icon>
+                            Password
+                        </label>
+                        <div class="password-wrapper">
+                            <input type="password" id="loginPassword" placeholder="Enter your password" required
+                                autocomplete="current-password">
+                            <button type="button" class="toggle-password" id="toggleLoginPw"
+                                aria-label="Toggle password visibility">
+                                <ion-icon name="eye-outline"></ion-icon>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="form-options">
+                        <label class="remember-me">
+                            <input type="checkbox" id="rememberMe">
+                            <span class="checkmark-custom"></span>
+                            Remember me
+                        </label>
+                    </div>
+                    <button type="submit" class="btn-auth" id="loginBtn">
+                        <span class="btn-text">Sign In</span>
+                        <ion-icon name="arrow-forward-outline"></ion-icon>
+                    </button>
+                    <div id="loginError" class="auth-error hidden"></div>
+                </form>
+
+                <div class="auth-footer">
+                    <p>Don't have an account? <a href="#" id="showRegister">Create one</a></p>
+                </div>
+            </div>
+
+            <!-- Register Form -->
+            <div class="auth-form-container hidden" id="registerContainer">
+                <div class="auth-header">
+                    <h2>Create Account</h2>
+                    <p>Join the Indian Railways portal today</p>
+                </div>
+
+                <form id="registerForm" class="auth-form">
+                    <div class="form-field">
+                        <label for="regName">
+                            <ion-icon name="person-outline"></ion-icon>
+                            Full Name
+                        </label>
+                        <input type="text" id="regName" placeholder="Your full name" required autocomplete="name">
+                    </div>
+                    <div class="form-field">
+                        <label for="regEmail">
+                            <ion-icon name="mail-outline"></ion-icon>
+                            Email Address
+                        </label>
+                        <input type="email" id="regEmail" placeholder="you@example.com" required autocomplete="email">
+                    </div>
+                    <div class="form-field">
+                        <label for="regPassword">
+                            <ion-icon name="lock-closed-outline"></ion-icon>
+                            Password
+                        </label>
+                        <div class="password-wrapper">
+                            <input type="password" id="regPassword" placeholder="Min 6 characters" required
+                                minlength="6" autocomplete="new-password">
+                            <button type="button" class="toggle-password" id="toggleRegPw"
+                                aria-label="Toggle password visibility">
+                                <ion-icon name="eye-outline"></ion-icon>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="form-field">
+                        <label for="regConfirm">
+                            <ion-icon name="checkmark-circle-outline"></ion-icon>
+                            Confirm Password
+                        </label>
+                        <div class="password-wrapper">
+                            <input type="password" id="regConfirm" placeholder="Re-enter password" required
+                                minlength="6" autocomplete="new-password">
+                            <button type="button" class="toggle-password" id="toggleRegCf"
+                                aria-label="Toggle password visibility">
+                                <ion-icon name="eye-outline"></ion-icon>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-auth btn-register" id="registerBtn">
+                        <span class="btn-text">Create Account</span>
+                        <ion-icon name="arrow-forward-outline"></ion-icon>
+                    </button>
+                    <div id="registerError" class="auth-error hidden"></div>
+                    <div id="registerSuccess" class="auth-success hidden"></div>
+                </form>
+
+                <div class="auth-footer">
+                    <p>Already have an account? <a href="#" id="showLogin">Sign in</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            /* --- Particle Animation --- */
+            const particlesEl = document.getElementById('particles');
+            for (let i = 0; i < 35; i++) {
+                const p = document.createElement('div');
+                p.classList.add('particle');
+                p.style.left = Math.random() * 100 + '%';
+                p.style.top = Math.random() * 100 + '%';
+                p.style.animationDelay = Math.random() * 8 + 's';
+                p.style.animationDuration = (6 + Math.random() * 10) + 's';
+                p.style.width = p.style.height = (2 + Math.random() * 4) + 'px';
+                particlesEl.appendChild(p);
+            }
+
+            /* --- Toggle Login / Register --- */
+            const loginContainer = document.getElementById('loginContainer');
+            const registerContainer = document.getElementById('registerContainer');
+
+            document.getElementById('showRegister').addEventListener('click', (e) => {
+                e.preventDefault();
+                loginContainer.classList.add('hidden');
+                registerContainer.classList.remove('hidden');
+                registerContainer.style.animation = 'slideIn 0.4s ease forwards';
+            });
+
+            document.getElementById('showLogin').addEventListener('click', (e) => {
+                e.preventDefault();
+                registerContainer.classList.add('hidden');
+                loginContainer.classList.remove('hidden');
+                loginContainer.style.animation = 'slideIn 0.4s ease forwards';
+            });
+
+            /* --- Password Visibility Toggle --- */
+            function setupToggle(btnId, inputId) {
+                document.getElementById(btnId).addEventListener('click', () => {
+                    const inp = document.getElementById(inputId);
+                    const icon = document.getElementById(btnId).querySelector('ion-icon');
+                    if (inp.type === 'password') {
+                        inp.type = 'text';
+                        icon.setAttribute('name', 'eye-off-outline');
+                    } else {
+                        inp.type = 'password';
+                        icon.setAttribute('name', 'eye-outline');
+                    }
+                });
+            }
+            setupToggle('toggleLoginPw', 'loginPassword');
+            setupToggle('toggleRegPw', 'regPassword');
+            setupToggle('toggleRegCf', 'regConfirm');
+
+            /* --- Login Submit --- */
+            document.getElementById('loginForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('loginBtn');
+                const errBox = document.getElementById('loginError');
+                errBox.classList.add('hidden');
+
+                btn.classList.add('loading');
+                btn.disabled = true;
+
+                try {
+                    const res = await fetch('/api/login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            email: document.getElementById('loginEmail').value.trim(),
+                            password: document.getElementById('loginPassword').value
+                        })
+                    });
+                    const data = await res.json();
+
+                    if (res.ok && data.success) {
+                        btn.innerHTML = '<ion-icon name="checkmark-outline"></ion-icon><span class="btn-text">Success!</span>';
+                        btn.classList.remove('loading');
+                        btn.classList.add('success');
+                        setTimeout(() => { window.location.href = '/'; }, 800);
+                    } else {
+                        errBox.textContent = data.error || 'Login failed';
+                        errBox.classList.remove('hidden');
+                        btn.classList.remove('loading');
+                        btn.disabled = false;
+                    }
+                } catch (err) {
+                    errBox.textContent = 'Network error. Please try again.';
+                    errBox.classList.remove('hidden');
+                    btn.classList.remove('loading');
+                    btn.disabled = false;
+                }
+            });
+
+            /* --- Register Submit --- */
+            document.getElementById('registerForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('registerBtn');
+                const errBox = document.getElementById('registerError');
+                const sucBox = document.getElementById('registerSuccess');
+                errBox.classList.add('hidden');
+                sucBox.classList.add('hidden');
+
+                const password = document.getElementById('regPassword').value;
+                const confirm = document.getElementById('regConfirm').value;
+
+                if (password !== confirm) {
+                    errBox.textContent = 'Passwords do not match!';
+                    errBox.classList.remove('hidden');
+                    return;
+                }
+
+                btn.classList.add('loading');
+                btn.disabled = true;
+
+                try {
+                    const res = await fetch('/api/register', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            name: document.getElementById('regName').value.trim(),
+                            email: document.getElementById('regEmail').value.trim(),
+                            password: password
+                        })
+                    });
+                    const data = await res.json();
+
+                    if (res.ok && data.success) {
+                        sucBox.textContent = 'Account created! Redirecting to login...';
+                        sucBox.classList.remove('hidden');
+                        btn.classList.remove('loading');
+                        btn.disabled = false;
+                        setTimeout(() => {
+                            document.getElementById('showLogin').click();
+                            document.getElementById('loginEmail').value = document.getElementById('regEmail').value;
+                        }, 1500);
+                    } else {
+                        errBox.textContent = data.error || 'Registration failed';
+                        errBox.classList.remove('hidden');
+                        btn.classList.remove('loading');
+                        btn.disabled = false;
+                    }
+                } catch (err) {
+                    errBox.textContent = 'Network error. Please try again.';
+                    errBox.classList.remove('hidden');
+                    btn.classList.remove('loading');
+                    btn.disabled = false;
+                }
+            });
+
+            /* --- Input Focus Animations --- */
+            document.querySelectorAll('.form-field input').forEach(input => {
+                input.addEventListener('focus', () => {
+                    input.closest('.form-field').classList.add('focused');
+                });
+                input.addEventListener('blur', () => {
+                    input.closest('.form-field').classList.remove('focused');
+                });
+            });
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indian Railway | Premium Passenger Portal</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:wght@400;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        /* User Profile Widget */
+        .user-profile {
+            margin-top: auto;
+            padding: 1.2rem 1.5rem;
+            border-top: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            transition: background 0.3s ease;
+        }
+
+        .user-profile:hover {
+            background: var(--primary-lighter);
+        }
+
+        .user-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 13px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary, #c026d3));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.1rem;
+            color: white;
+            flex-shrink: 0;
+            box-shadow: 0 4px 12px var(--primary-glow);
+            transition: transform 0.3s ease;
+        }
+
+        .user-profile:hover .user-avatar {
+            transform: scale(1.08) rotate(-3deg);
+        }
+
+        .user-info {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            flex: 1;
+        }
+
+        .user-name {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .user-email {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .logout-btn {
+            background: rgba(220, 38, 38, 0.06);
+            border: 1px solid rgba(220, 38, 38, 0.15);
+            color: #dc2626;
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            flex-shrink: 0;
+        }
+
+        .logout-btn:hover {
+            background: #dc2626;
+            border-color: #dc2626;
+            color: white;
+            transform: scale(1.08);
+            box-shadow: 0 4px 14px rgba(220, 38, 38, 0.3);
+        }
+
+        .logout-btn ion-icon {
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="background-mesh"></div>
+
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="logo">
+                <ion-icon name="train-outline"></ion-icon>
+                <h2>I<span class="highlight">R</span></h2>
+            </div>
+            <ul class="nav-menu">
+                <li class="active" data-view="dashboard">
+                    <ion-icon name="grid-outline"></ion-icon> Dashboard
+                </li>
+                <li data-view="network_map">
+                    <ion-icon name="map-outline"></ion-icon> Live Network Map
+                </li>
+                <li data-view="routing">
+                    <ion-icon name="compass-outline"></ion-icon> Route Planner
+                </li>
+                <li data-view="trains">
+                    <ion-icon name="list-outline"></ion-icon> Available Trains
+                </li>
+                <li data-view="book">
+                    <ion-icon name="ticket-outline"></ion-icon> Book Ticket
+                </li>
+                <li data-view="pnr">
+                    <ion-icon name="search-outline"></ion-icon> PNR Status
+                </li>
+                <li data-view="account">
+                    <ion-icon name="person-outline"></ion-icon> My Account
+                </li>
+                <li data-view="wallet">
+                    <ion-icon name="wallet-outline"></ion-icon> Wallet
+                </li>
+                <li data-view="bookings">
+                    <ion-icon name="receipt-outline"></ion-icon> My Bookings
+                </li>
+                <li data-view="fare_calc">
+                    <ion-icon name="calculator-outline"></ion-icon> Fare Calculator
+                </li>
+                <li data-view="help">
+                    <ion-icon name="chatbox-ellipses-outline"></ion-icon> Help & FAQ
+                </li>
+            </ul>
+            <div class="user-profile" id="userProfile">
+                <div class="user-avatar" id="userAvatar">U</div>
+                <div class="user-info">
+                    <span class="user-name" id="userName">User</span>
+                    <span class="user-email" id="userEmail">loading...</span>
+                </div>
+                <button class="logout-btn" id="logoutBtn" title="Sign Out">
+                    <ion-icon name="log-out-outline"></ion-icon>
+                </button>
+            </div>
+        </aside>
+
+        <main class="content-area">
+
+            <!-- Dashboard View -->
+            <section id="dashboard" class="view-section active">
+                <!-- Greeting -->
+                <div class="greeting-card">
+                    <div class="greeting-text">
+                        <h2>Welcome back, <span id="greetName">Traveller</span> 👋</h2>
+                        <p><span class="pulse-dot"></span>All systems operational · Ready to explore India by rail</p>
+                    </div>
+                    <div class="greeting-date">
+                        <div class="time" id="liveTime">--:--</div>
+                        <div id="liveDate">Loading...</div>
+                    </div>
+                </div>
+
+                <!-- Hero Banner with Image -->
+                <div class="hero-banner">
+                    <img src="{{ url_for('static', filename='images/hero-train.png') }}"
+                        alt="Indian Railways panoramic view">
+                    <div class="hero-overlay">
+                        <h2>Explore India by Rail</h2>
+                        <p>Book tickets, plan routes with Dijkstra's algorithm, check PNR status, and explore the live
+                            railway network map — all in one place.</p>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="section-label">Quick Actions</div>
+                <div class="quick-actions">
+                    <div class="quick-action" onclick="document.querySelector('[data-view=\'book\']').click()">
+                        <ion-icon name="ticket-outline"></ion-icon>
+                        <span>Book Ticket</span>
+                    </div>
+                    <div class="quick-action" onclick="document.querySelector('[data-view=\'pnr\']').click()">
+                        <ion-icon name="search-outline"></ion-icon>
+                        <span>PNR Status</span>
+                    </div>
+                    <div class="quick-action" onclick="document.querySelector('[data-view=\'routing\']').click()">
+                        <ion-icon name="compass-outline"></ion-icon>
+                        <span>Route Planner</span>
+                    </div>
+                    <div class="quick-action" onclick="document.querySelector('[data-view=\'network_map\']').click()">
+                        <ion-icon name="map-outline"></ion-icon>
+                        <span>Live Map</span>
+                    </div>
+                </div>
+
+                <!-- Animated Train Route Line -->
+                <div class="train-route-line">
+                    <div class="dot"></div>
+                    <div class="line"></div>
+                    <div class="dot"></div>
+                    <ion-icon name="train-outline" class="train-icon"></ion-icon>
+                </div>
+
+                <!-- Stats Row -->
+                <div class="section-label">Network Overview</div>
+                <div class="cards-grid">
+                    <div class="glass-card stat-card">
+                        <ion-icon name="git-network-outline"></ion-icon>
+                        <div class="stat-info">
+                            <h3>14</h3>
+                            <span>Active Stations</span>
+                        </div>
+                    </div>
+                    <div class="glass-card stat-card">
+                        <ion-icon name="pulse-outline"></ion-icon>
+                        <div class="stat-info">
+                            <h3>24/7</h3>
+                            <span>System Uptime</span>
+                        </div>
+                    </div>
+                    <div class="glass-card stat-card">
+                        <ion-icon name="archive-outline"></ion-icon>
+                        <div class="stat-info">
+                            <h3>&lt;10ms</h3>
+                            <span>Search Latency</span>
+                        </div>
+                    </div>
+                    <div class="glass-card stat-card">
+                        <ion-icon name="flask-outline"></ion-icon>
+                        <div class="stat-info">
+                            <h3>100%</h3>
+                            <span>Secure Bookings</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Image Feature Cards + LRU -->
+                <div class="split-layout" style="margin-top:2rem; grid-template-columns: 1fr 1fr;">
+                    <div style="display:flex; flex-direction:column; gap:1.5rem;">
+                        <div class="img-feature-card">
+                            <img src="{{ url_for('static', filename='images/aerial-tracks.png') }}"
+                                alt="Railway network aerial view">
+                            <div class="img-overlay">
+                                <h4>Live Network Map</h4>
+                                <small>Interactive map with real station data</small>
+                            </div>
+                        </div>
+                        <div class="glass-card hero-widget">
+                            <h2>Plan Your Journey</h2>
+                            <br>
+                            <p>Our route planner uses Dijkstra's & A* algorithms to find the optimal path between any
+                                two stations across the Indian railway network.</p>
+                            <br>
+                            <button class="btn-primary"
+                                onclick="document.querySelector('[data-view=\'network_map\']').click()">Explore Network
+                                Map</button>
+                        </div>
+                    </div>
+                    <div class="glass-card lru-widget">
+                        <h3><ion-icon name="time-outline"></ion-icon> Recent Searches (LRU Cache)</h3>
+                        <br>
+                        <div class="lru-stats" id="lruStats"></div>
+                        <ul class="lru-list" id="lruList"></ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Network Visualization Map -->
+            <section id="network_map" class="view-section hidden">
+                <header class="section-header">
+                    <h1>Live Network Map</h1>
+                    <p>Interactive Real-time Map Representation of Railway Stations</p>
+                </header>
+                <div class="glass-card map-container">
+                    <div id="visNetwork"
+                        style="width: 100%; height: 60vh; border-radius: 14px; border: 1px solid var(--glass-border);">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Routing View -->
+            <section id="routing" class="view-section hidden">
+                <header class="section-header">
+                    <h1>Route Planner</h1>
+                    <p>Find the shortest route between stations</p>
+                </header>
+                <div class="split-layout">
+                    <div class="glass-card form-panel">
+                        <form id="routeForm">
+                            <div class="input-group">
+                                <label>Source Station</label>
+                                <select id="r_source" required></select>
+                            </div>
+                            <div class="input-group">
+                                <label>Destination Station</label>
+                                <select id="r_dest" required></select>
+                            </div>
+                            <div class="input-group">
+                                <label>Algorithm Strategy</label>
+                                <select id="r_algo">
+                                    <option value="dijkstra">Dijkstra's Algorithm</option>
+                                    <option value="astar">A* Search (Haversine)</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn-primary" id="searchRouteBtn">Find Route</button>
+                        </form>
+                    </div>
+                    <div class="glass-card result-panel hidden" id="routeResult">
+                        <h3>Route Details <span id="resCachedBadge" class="badge-success hidden">Cached</span></h3>
+                        <br>
+                        <div class="metrics-row">
+                            <div class="m-box">
+                                <h4 id="resAlgo">--</h4>
+                                <span>Search Mode</span>
+                            </div>
+                            <div class="m-box">
+                                <h4 id="resDist">--</h4>
+                                <span>KM</span>
+                            </div>
+                            <div class="m-box">
+                                <h4 id="resNodes">--</h4>
+                                <span>Nodes</span>
+                            </div>
+                        </div>
+                        <br>
+                        <h4>Path Sequence:</h4>
+                        <div class="timeline" id="resTimeline"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Trains View -->
+            <section id="trains" class="view-section hidden">
+                <header class="section-header">
+                    <h1>Available Trains</h1>
+                    <p>Sort and view available trains across the network</p>
+                </header>
+                <div class="glass-card">
+                    <div class="controls-row">
+                        <span>Sort By: </span>
+                        <select id="t_sort">
+                            <option value="1">Base Fare (Low to High)</option>
+                            <option value="2">Seat Availability (High to Low)</option>
+                        </select>
+                        <button class="btn-secondary" id="sortTrainsBtn">Apply Sort</button>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Train #</th>
+                                <th>Name</th>
+                                <th>Type</th>
+                                <th>Seats</th>
+                                <th>Fare (₹)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="trainTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Book Ticket View -->
+            <section id="book" class="view-section hidden">
+                <header class="section-header">
+                    <h1>Ticket Booking</h1>
+                    <p>Secure and advanced ticket reservation system</p>
+                </header>
+                <div class="split-layout" style="grid-template-columns: 1.2fr 1fr;">
+                    <div class="glass-card">
+                        <form id="bookForm" class="grid-form">
+                            <!-- Wallet balance indicator -->
+                            <div class="span-2"
+                                style="background:linear-gradient(135deg,var(--primary-lighter),#f0ebff);border:1px solid var(--primary-light);border-radius:12px;padding:0.75rem 1rem;display:flex;align-items:center;justify-content:space-between;">
+                                <div style="display:flex;align-items:center;gap:0.6rem;">
+                                    <ion-icon name="wallet-outline"
+                                        style="color:var(--primary);font-size:1.2rem;"></ion-icon>
+                                    <span style="font-weight:600;color:var(--text-main);font-size:0.9rem;">Wallet
+                                        Balance</span>
+                                </div>
+                                <b id="bookWalletBal" style="color:var(--primary);font-size:1.1rem;">₹0</b>
+                            </div>
+                            <div class="input-group">
+                                <label>Origin Station</label>
+                                <select id="b_source" required>
+                                    <option value="" disabled selected>Select origin...</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label>Destination Station</label>
+                                <select id="b_dest" required>
+                                    <option value="" disabled selected>Select destination...</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label>Travel Date</label>
+                                <input type="date" id="b_date" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Passenger Count</label>
+                                <input type="number" id="b_pax" min="1" max="6" value="1" required>
+                            </div>
+                            <div class="input-group span-2">
+                                <label>Select Train <span id="trainCount"
+                                        style="color:var(--primary); font-weight:800;"></span></label>
+                                <select id="b_train" required disabled>
+                                    <option value="" disabled selected>← Select source & destination first</option>
+                                </select>
+                                <div id="trainSearching" class="hidden"
+                                    style="font-size:0.85rem; color:var(--primary); margin-top:0.3rem;">
+                                    Searching available trains...
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-primary span-2" id="bookTicketBtn">Book Ticket</button>
+                            <div id="bookFareSummary" class="hidden span-2"
+                                style="background:var(--bg-surface);border:1px solid var(--glass-border);border-radius:10px;padding:0.7rem 1rem;font-size:0.88rem;display:flex;justify-content:space-between;align-items:center;">
+                                <span style="color:var(--text-muted);">Total Fare (incl. all pax)</span>
+                                <b id="bookTotalFare" style="color:var(--primary);font-size:1.05rem;">₹0</b>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Train Info Panel -->
+                    <div class="glass-card hidden" id="trainInfoPanel" style="align-self:start;">
+                        <h3 style="display:flex; align-items:center; gap:0.5rem; margin-bottom:1.5rem;">
+                            <ion-icon name="train-outline" style="color:var(--primary);"></ion-icon>
+                            Selected Train Details
+                        </h3>
+                        <div id="trainInfoContent">
+                            <p style="color:var(--text-muted); text-align:center; padding:2rem 0;">
+                                Select a train to view details
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="bookResult" class="hidden alert success" style="margin-top:1.5rem;"></div>
+
+                <!-- Booking Art Banner -->
+                <div
+                    style="margin-top:2rem; border-radius:18px; overflow:hidden; box-shadow:0 4px 24px rgba(0,0,0,0.10); position:relative; height:220px;">
+                    <img src="{{ url_for('static', filename='images/booking-art.png') }}" alt="Train Booking"
+                        style="width:100%; height:100%; object-fit:cover; display:block;">
+                    <div
+                        style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(80,40,180,0.55) 0%,transparent 60%);display:flex;align-items:center;padding:2rem 2.5rem;">
+                        <div>
+                            <h3 style="color:#fff;font-size:1.5rem;font-weight:700;margin:0 0 0.4rem;">Book Your Journey
+                            </h3>
+                            <p style="color:rgba(255,255,255,0.85);font-size:0.95rem;margin:0;">Fast, secure and
+                                hassle-free ticket reservation across India's rail network.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PNR View -->
+            <section id="pnr" class="view-section hidden">
+                <header class="section-header">
+                    <h1>PNR Status Enquiry</h1>
+                    <p>Check your current reservation status</p>
+                </header>
+                <div class="glass-card narrow-card">
+                    <form id="pnrForm">
+                        <div class="input-group">
+                            <label>Enter 10-Digit PNR</label>
+                            <input type="text" id="pnrInput" placeholder="PNRxxxxxxx" required>
+                        </div>
+                        <button type="submit" class="btn-primary">Check Status</button>
+                    </form>
+                    <div id="pnrResult" class="hidden pnr-ticket"></div>
+                </div>
+            </section>
+
+            <!-- Network Analytics View Removed -->
+
+            <!-- My Account View -->
+            <section id="account" class="view-section hidden">
+                <header class="section-header">
+                    <h1>My Account</h1>
+                    <p>Manage your profile and security settings</p>
+                </header>
+                <div class="split-layout" style="grid-template-columns: 1fr 1fr;">
+                    <div class="glass-card profile-card">
+                        <div class="profile-hero">
+                            <div class="profile-avatar-lg" id="profileAvatarLg">U</div>
+                            <h2 id="profileName">User</h2>
+                            <p id="profileEmail" style="color:var(--text-muted);">email@example.com</p>
+                            <span class="badge-verified"><ion-icon name="checkmark-circle"></ion-icon> Verified
+                                Account</span>
+                        </div>
+                        <div class="profile-stats">
+                            <div class="p-stat">
+                                <h4 id="pStatBookings">0</h4><span>Bookings</span>
+                            </div>
+                            <div class="p-stat">
+                                <h4 id="pStatWallet">₹0</h4><span>Wallet</span>
+                            </div>
+                            <div class="p-stat">
+                                <h4 id="pStatComplaints">0</h4><span>Complaints</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:1.5rem;">
+                        <div class="glass-card">
+                            <h3 style="margin-bottom:1rem; display:flex; align-items:center; gap:0.5rem;"><ion-icon
+                                    name="create-outline" style="color:var(--primary);"></ion-icon> Update Name</h3>
+                            <form id="updateNameForm">
+                                <div class="input-group"><label>Full Name</label><input type="text" id="editName"
+                                        placeholder="Enter new name" required></div>
+                                <button type="submit" class="btn-primary">Save Changes</button>
+                            </form>
+                            <div id="nameUpdateResult" class="hidden" style="margin-top:1rem;"></div>
+                        </div>
+                        <div class="glass-card">
+                            <h3 style="margin-bottom:1rem; display:flex; align-items:center; gap:0.5rem;"><ion-icon
+                                    name="lock-closed-outline" style="color:var(--primary);"></ion-icon> Change Password
+                            </h3>
+                            <form id="changePasswordForm">
+                                <div class="input-group"><label>Current Password</label><input type="text"
+                                        id="oldPassword" placeholder="Enter current password" required></div>
+                                <div class="input-group"><label>New Password</label><input type="text" id="newPassword"
+                                        placeholder="Min 6 characters" required></div>
+                                <button type="submit" class="btn-primary">Update Password</button>
+                            </form>
+                            <div id="pwUpdateResult" class="hidden" style="margin-top:1rem;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Wallet View -->
+            <section id="wallet" class="view-section hidden">
+                <header class="section-header">
+                    <h1>Royal Wallet</h1>
+                    <p>Manage your digital wallet & UPI payments</p>
+                </header>
+                <div class="split-layout" style="grid-template-columns: 1fr 1fr;">
+                    <div style="display:flex; flex-direction:column; gap:1.5rem;">
+                        <div class="glass-card wallet-balance-card">
+                            <small
+                                style="text-transform:uppercase; font-weight:700; color:rgba(255,255,255,0.7); letter-spacing:1px;">Available
+                                Balance</small>
+                            <h1 id="walletBalance"
+                                style="font-family:'Plus Jakarta Sans',sans-serif; font-size:2.8rem; font-weight:800; color:white; margin:0.5rem 0;">
+                                ₹0</h1>
+                            <p style="color:rgba(255,255,255,0.6); font-size:0.85rem;">IRCTC Premium e-Wallet</p>
+                        </div>
+                        <div class="img-feature-card" style="margin-top:0;">
+                            <img src="{{ url_for('static', filename='images/wallet-art.png') }}" alt="Digital wallet"
+                                style="height:140px;">
+                            <div class="img-overlay">
+                                <h4>Secure Digital Payments</h4>
+                                <small>UPI · Wallet · Net Banking</small>
+                            </div>
+                        </div>
+
+                        <!-- UPI Connection Panel -->
+                        <div class="glass-card" id="upiPanel">
+                            <h3
+                                style="margin-bottom:1.2rem; display:flex; align-items:center; gap:0.5rem; font-family:'Playfair Display',serif;">
+                                <ion-icon name="card-outline" style="color:var(--primary);"></ion-icon> UPI Integration
+                            </h3>
+                            <div id="upiStatusArea">
+                                <div id="upiDisconnected">
+                                    <p style="color:var(--text-muted); margin-bottom:1rem; font-size:0.92rem;">Connect
+                                        your UPI ID for instant payments</p>
+                                    <form id="upiConnectForm">
+                                        <div class="input-group"><label>UPI ID</label><input type="text" id="upiIdInput"
+                                                placeholder="yourname@upi" required></div>
+                                        <button type="submit" class="btn-primary">Connect UPI</button>
+                                    </form>
+                                </div>
+                                <div id="upiConnected" class="hidden">
+                                    <div
+                                        style="display:flex; align-items:center; gap:0.8rem; padding:1rem; background:var(--success-bg); border:1px solid rgba(5,150,105,0.15); border-radius:12px; margin-bottom:1rem;">
+                                        <ion-icon name="checkmark-circle"
+                                            style="font-size:1.5rem; color:var(--success);"></ion-icon>
+                                        <div>
+                                            <b style="color:var(--success);">UPI Connected</b><br>
+                                            <span id="upiIdDisplay"
+                                                style="color:var(--text-muted); font-size:0.9rem;"></span>
+                                        </div>
+                                    </div>
+                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.8rem;">
+                                        <div>
+                                            <form id="upiPayForm">
+                                                <div class="input-group"><label>Pay via UPI (₹)</label><input
+                                                        type="number" id="upiPayAmount" min="1" max="10000"
+                                                        placeholder="Amount" required></div>
+                                                <button type="submit" class="btn-primary" id="upiPayBtn">Pay
+                                                    Now</button>
+                                            </form>
+                                        </div>
+                                        <div id="qrCodeArea"
+                                            style="display:flex; flex-direction:column; align-items:center; justify-content:center; background:var(--bg-surface); border-radius:12px; border:1px solid var(--glass-border); padding:1rem; min-height:140px;">
+                                            <ion-icon name="qr-code-outline"
+                                                style="font-size:3rem; color:var(--text-dim);"></ion-icon>
+                                            <small style="color:var(--text-dim); margin-top:0.5rem;">QR appears after
+                                                payment</small>
+                                        </div>
+                                    </div>
+                                    <button class="btn-secondary" id="upiDisconnectBtn"
+                                        style="margin-top:1rem; width:100%;">Disconnect UPI</button>
+                                </div>
+                            </div>
+                            <div id="upiResult" class="hidden" style="margin-top:1rem;"></div>
+                        </div>
+
+                        <div class="glass-card">
+                            <h3
+                                style="margin-bottom:1.2rem; display:flex; align-items:center; gap:0.5rem; font-family:'Playfair Display',serif;">
+                                <ion-icon name="add-circle-outline" style="color:var(--primary);"></ion-icon> Add Money
+                            </h3>
+                            <div class="preset-amounts">
+                                <button class="preset-btn" data-amount="500">₹500</button>
+                                <button class="preset-btn" data-amount="1000">₹1,000</button>
+                                <button class="preset-btn" data-amount="2000">₹2,000</button>
+                                <button class="preset-btn" data-amount="5000">₹5,000</button>
+                            </div>
+                            <form id="addMoneyForm" style="margin-top:1rem;">
+                                <div class="input-group"><label>Custom Amount (₹100 – ₹10,000)</label><input
+                                        type="number" id="walletAmount" min="100" max="10000" placeholder="Enter amount"
+                                        required></div>
+                                <button type="submit" class="btn-primary">Add to Wallet</button>
+                            </form>
+                            <div id="walletAddResult" class="hidden" style="margin-top:1rem;"></div>
+                        </div>
+                    </div>
+                    <div class="glass-card">
+                        <h3
+                            style="margin-bottom:1.2rem; display:flex; align-items:center; gap:0.5rem; font-family:'Playfair Display',serif;">
+                            <ion-icon name="time-outline" style="color:var(--primary);"></ion-icon> Transaction History
+                        </h3>
+                        <div id="walletTransactions" class="txn-list">
+                            <p style="text-align:center; color:var(--text-dim); padding:2rem; font-style:italic;">No
+                                transactions yet</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- My Bookings View -->
+            <section id="bookings" class="view-section hidden">
+                <header class="section-header">
+                    <h1>My Bookings</h1>
+                    <p>View and manage all your reservations</p>
+                </header>
+                <div class="glass-card">
+                    <div id="bookingsList">
+                        <p style="text-align:center; color:var(--text-dim); padding:3rem; font-style:italic;">No
+                            bookings yet. Book your first ticket!</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Fare Calculator View -->
+            <section id="fare_calc" class="view-section hidden">
+                <header class="section-header">
+                    <h1>Fare Calculator</h1>
+                    <p>Estimate travel fares between any two stations</p>
+                </header>
+                <div class="split-layout" style="grid-template-columns: 1fr 1.3fr;">
+                    <div class="glass-card">
+                        <form id="fareForm">
+                            <div class="input-group"><label>From Station</label><select id="fc_source"
+                                    required></select></div>
+                            <div class="input-group"><label>To Station</label><select id="fc_dest" required></select>
+                            </div>
+                            <button type="submit" class="btn-primary" id="calcFareBtn">Calculate Fare</button>
+                        </form>
+                    </div>
+                    <div class="glass-card hidden" id="fareResult">
+                        <h3 style="margin-bottom:1.5rem; display:flex; align-items:center; gap:0.5rem;"><ion-icon
+                                name="pricetags-outline" style="color:var(--primary);"></ion-icon> Fare Breakdown</h3>
+                        <p style="color:var(--text-muted); margin-bottom:1rem;">Distance: <b id="fareDistance"
+                                style="color:var(--primary);">--</b> km</p>
+                        <div class="fare-grid">
+                            <div class="fare-item sleeper">
+                                <div class="fare-class">Sleeper (SL)</div>
+                                <div class="fare-price" id="fareSleeper">--</div>
+                            </div>
+                            <div class="fare-item ac3">
+                                <div class="fare-class">AC 3-Tier</div>
+                                <div class="fare-price" id="fareAc3">--</div>
+                            </div>
+                            <div class="fare-item ac2">
+                                <div class="fare-class">AC 2-Tier</div>
+                                <div class="fare-price" id="fareAc2">--</div>
+                            </div>
+                            <div class="fare-item ac1">
+                                <div class="fare-class">AC 1st Class</div>
+                                <div class="fare-price" id="fareAc1">--</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Help & FAQ View -->
+            <section id="help" class="view-section hidden">
+                <header class="section-header">
+                    <h1>Help & FAQ</h1>
+                    <p>Frequently asked questions and complaint portal</p>
+                </header>
+                <div class="split-layout" style="grid-template-columns: 1fr 1fr;">
+                    <div class="glass-card">
+                        <h3 style="margin-bottom:1.2rem; display:flex; align-items:center; gap:0.5rem;"><ion-icon
+                                name="help-circle-outline" style="color:var(--primary);"></ion-icon> FAQ</h3>
+                        <div class="faq-list">
+                            <div class="faq-item">
+                                <div class="faq-q" onclick="this.parentElement.classList.toggle('open')"><span>How do I
+                                        book a ticket?</span><ion-icon name="chevron-down-outline"></ion-icon></div>
+                                <div class="faq-a">Navigate to "Book Ticket" from the sidebar. Select your source,
+                                    destination, date, and train. Click "Book Ticket" to complete.</div>
+                            </div>
+                            <div class="faq-item">
+                                <div class="faq-q" onclick="this.parentElement.classList.toggle('open')"><span>How does
+                                        the wallet work?</span><ion-icon name="chevron-down-outline"></ion-icon></div>
+                                <div class="faq-a">Add money to your IRCTC wallet via the "Wallet" section. When
+                                    booking, fare is auto-deducted from wallet if sufficient balance exists.</div>
+                            </div>
+                            <div class="faq-item">
+                                <div class="faq-q" onclick="this.parentElement.classList.toggle('open')"><span>How to
+                                        cancel a ticket?</span><ion-icon name="chevron-down-outline"></ion-icon></div>
+                                <div class="faq-a">Go to "My Bookings", find your ticket, and click the cancel button.
+                                    Refund will be credited to your wallet.</div>
+                            </div>
+                            <div class="faq-item">
+                                <div class="faq-q" onclick="this.parentElement.classList.toggle('open')"><span>What is
+                                        PNR status?</span><ion-icon name="chevron-down-outline"></ion-icon></div>
+                                <div class="faq-a">PNR (Passenger Name Record) is a unique 10-digit code for each
+                                    booking. Use it to check your reservation status anytime.</div>
+                            </div>
+                            <div class="faq-item">
+                                <div class="faq-q" onclick="this.parentElement.classList.toggle('open')"><span>Is my
+                                        data secure?</span><ion-icon name="chevron-down-outline"></ion-icon></div>
+                                <div class="faq-a">Yes. Passwords are hashed with industry-standard algorithms and
+                                    sessions are encrypted with secure cookies.</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:1.5rem;">
+                        <div class="glass-card">
+                            <h3 style="margin-bottom:1.2rem; display:flex; align-items:center; gap:0.5rem;"><ion-icon
+                                    name="mail-outline" style="color:var(--primary);"></ion-icon> Submit Complaint</h3>
+                            <form id="complaintForm">
+                                <div class="input-group"><label>Subject</label><input type="text" id="cmpSubject"
+                                        placeholder="Brief subject" required></div>
+                                <div class="input-group"><label>Message</label><textarea id="cmpMessage" rows="4"
+                                        placeholder="Describe your issue..." required
+                                        style="background:var(--bg-surface); border:1.5px solid var(--glass-border); color:var(--text-main); padding:0.9rem 1.1rem; border-radius:12px; font-family:inherit; font-size:1rem; outline:none; width:100%; resize:vertical; transition:all 0.3s ease;"></textarea>
+                                </div>
+                                <button type="submit" class="btn-primary">Submit Complaint</button>
+                            </form>
+                            <div id="complaintResult" class="hidden" style="margin-top:1rem;"></div>
+                        </div>
+                        <div class="glass-card">
+                            <h3 style="margin-bottom:1rem; display:flex; align-items:center; gap:0.5rem;"><ion-icon
+                                    name="document-text-outline" style="color:var(--primary);"></ion-icon> My Complaints
+                            </h3>
+                            <div id="complaintsList">
+                                <p style="text-align:center; color:var(--text-dim); padding:1.5rem; font-style:italic;">
+                                    No complaints filed</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
+    <!-- ═══════════════════════════════════════════════════════
+     BOOKING MODAL  (Step 1 → Passenger Details, Step 2 → Payment)
+════════════════════════════════════════════════════════ -->
+    <div id="paymentModal"
+        style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.65);backdrop-filter:blur(6px);align-items:center;justify-content:center;">
+        <div
+            style="background:#fff;border-radius:24px;width:min(96vw,540px);max-height:93vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,0.22);animation:pmSlideUp 0.35s cubic-bezier(.34,1.56,.64,1);">
+
+            <!-- Gradient header -->
+            <div
+                style="background:linear-gradient(135deg,#4f46e5,#7c3aed);padding:1.4rem 1.8rem;border-radius:24px 24px 0 0;position:relative;">
+                <button onclick="closePaymentModal()"
+                    style="position:absolute;top:1rem;right:1rem;background:rgba(255,255,255,0.2);border:none;color:#fff;border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:1.1rem;display:flex;align-items:center;justify-content:center;">✕</button>
+
+                <!-- Step indicator -->
+                <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.8rem;">
+                    <div id="step1dot"
+                        style="width:28px;height:28px;border-radius:50%;background:#fff;color:#4f46e5;font-weight:800;font-size:0.8rem;display:flex;align-items:center;justify-content:center;">
+                        1</div>
+                    <div style="flex:1;height:2px;background:rgba(255,255,255,0.3);border-radius:2px;">
+                        <div id="stepLine"
+                            style="height:100%;width:0%;background:#fff;transition:width 0.4s;border-radius:2px;"></div>
+                    </div>
+                    <div id="step2dot"
+                        style="width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.25);color:#fff;font-weight:800;font-size:0.8rem;display:flex;align-items:center;justify-content:center;">
+                        2</div>
+                </div>
+
+                <h2 id="modalTitle" style="color:#fff;margin:0;font-size:1.25rem;">Passenger Details</h2>
+                <p id="modalSubtitle" style="color:rgba(255,255,255,0.75);margin:0.25rem 0 0;font-size:0.82rem;"></p>
+
+                <!-- Fare chip -->
+                <div
+                    style="margin-top:0.9rem;background:rgba(255,255,255,0.12);border-radius:10px;padding:0.6rem 1rem;display:flex;justify-content:space-between;align-items:center;">
+                    <div>
+                        <p id="pm_route" style="color:#fff;font-weight:700;font-size:0.88rem;margin:0;"></p>
+                        <p id="pm_traindate" style="color:rgba(255,255,255,0.72);font-size:0.75rem;margin:0.15rem 0 0;">
+                        </p>
+                    </div>
+                    <div style="text-align:right;">
+                        <p style="color:rgba(255,255,255,0.72);font-size:0.7rem;margin:0;">TOTAL FARE</p>
+                        <p id="pm_fare" style="color:#fff;font-size:1.35rem;font-weight:800;margin:0;"></p>
+                    </div>
+                </div>
+            </div>
+
+            <div style="padding:1.4rem 1.8rem;">
+
+                <!-- ── STEP 1: Passenger Details ───────────────────── -->
+                <div id="step1Panel">
+                    <p style="font-size:0.75rem;font-weight:700;color:#64748b;letter-spacing:1px;margin:0 0 0.8rem;">
+                        PASSENGER INFORMATION</p>
+                    <div id="passengerForms" style="display:flex;flex-direction:column;gap:0.9rem;"></div>
+                    <button onclick="goToPayment()"
+                        style="margin-top:1.2rem;width:100%;padding:0.95rem;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;font-size:0.95rem;font-weight:700;border:none;border-radius:14px;cursor:pointer;">
+                        Continue to Payment →
+                    </button>
+                </div>
+
+                <!-- ── STEP 2: Payment ─────────────────────────────── -->
+                <div id="step2Panel" style="display:none;">
+                    <p style="font-size:0.75rem;font-weight:700;color:#64748b;letter-spacing:1px;margin:0 0 0.8rem;">
+                        SELECT PAYMENT METHOD</p>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.65rem;margin-bottom:1.2rem;">
+
+                        <label style="cursor:pointer;">
+                            <input type="radio" name="pay_method" value="Wallet" checked style="display:none;">
+                            <div class="pm-method-card" data-method="Wallet"
+                                style="border:2px solid #4f46e5;background:#f0f0ff;border-radius:14px;padding:0.9rem;display:flex;flex-direction:column;gap:0.35rem;transition:all 0.2s;">
+                                <div style="display:flex;align-items:center;gap:0.5rem;">
+                                    <span style="font-size:1.3rem;">👛</span>
+                                    <b style="color:#4f46e5;font-size:0.88rem;">Wallet</b>
+                                    <span
+                                        style="margin-left:auto;background:#4f46e5;color:#fff;font-size:0.6rem;padding:2px 6px;border-radius:20px;font-weight:700;">INSTANT</span>
+                                </div>
+                                <p id="pm_walletBalLabel" style="color:#64748b;font-size:0.76rem;margin:0;">Balance: ₹0
+                                </p>
+                            </div>
+                        </label>
+
+                        <label style="cursor:pointer;">
+                            <input type="radio" name="pay_method" value="UPI" style="display:none;">
+                            <div class="pm-method-card" data-method="UPI"
+                                style="border:2px solid #e2e8f0;background:#f8fafc;border-radius:14px;padding:0.9rem;display:flex;flex-direction:column;gap:0.35rem;transition:all 0.2s;">
+                                <div style="display:flex;align-items:center;gap:0.5rem;">
+                                    <span style="font-size:1.3rem;">📱</span>
+                                    <b style="color:#0f172a;font-size:0.88rem;">UPI</b>
+                                    <span
+                                        style="margin-left:auto;background:#dcfce7;color:#16a34a;font-size:0.6rem;padding:2px 6px;border-radius:20px;font-weight:700;">FAST</span>
+                                </div>
+                                <p style="color:#64748b;font-size:0.76rem;margin:0;">GPay · PhonePe · Paytm</p>
+                            </div>
+                        </label>
+
+                        <label style="cursor:pointer;">
+                            <input type="radio" name="pay_method" value="Card" style="display:none;">
+                            <div class="pm-method-card" data-method="Card"
+                                style="border:2px solid #e2e8f0;background:#f8fafc;border-radius:14px;padding:0.9rem;display:flex;flex-direction:column;gap:0.35rem;transition:all 0.2s;">
+                                <div style="display:flex;align-items:center;gap:0.5rem;">
+                                    <span style="font-size:1.3rem;">💳</span>
+                                    <b style="color:#0f172a;font-size:0.88rem;">Card</b>
+                                    <span
+                                        style="margin-left:auto;background:#fef9c3;color:#a16207;font-size:0.6rem;padding:2px 6px;border-radius:20px;font-weight:700;">VISA/MC</span>
+                                </div>
+                                <p style="color:#64748b;font-size:0.76rem;margin:0;">Credit or Debit card</p>
+                            </div>
+                        </label>
+
+                        <label style="cursor:pointer;">
+                            <input type="radio" name="pay_method" value="NetBanking" style="display:none;">
+                            <div class="pm-method-card" data-method="NetBanking"
+                                style="border:2px solid #e2e8f0;background:#f8fafc;border-radius:14px;padding:0.9rem;display:flex;flex-direction:column;gap:0.35rem;transition:all 0.2s;">
+                                <div style="display:flex;align-items:center;gap:0.5rem;">
+                                    <span style="font-size:1.3rem;">🏦</span>
+                                    <b style="color:#0f172a;font-size:0.88rem;">Net Banking</b>
+                                </div>
+                                <p style="color:#64748b;font-size:0.76rem;margin:0;">All major banks</p>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div id="pm_subform" style="margin-bottom:1rem;"></div>
+
+                    <div id="pm_walletWarn"
+                        style="display:none;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:0.65rem 1rem;margin-bottom:0.9rem;font-size:0.82rem;color:#c2410c;">
+                        ⚠️ Wallet balance is insufficient. Choose another method or top-up first.
+                    </div>
+
+                    <div style="display:flex;gap:0.6rem;">
+                        <button onclick="backToPassengers()"
+                            style="padding:0.95rem 1.2rem;background:#f1f5f9;color:#475569;font-size:0.88rem;font-weight:700;border:none;border-radius:14px;cursor:pointer;">←
+                            Back</button>
+                        <button id="pm_payBtn" onclick="submitPayment()"
+                            style="flex:1;padding:0.95rem;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;font-size:0.95rem;font-weight:700;border:none;border-radius:14px;cursor:pointer;">
+                            Pay &amp; Confirm Booking
+                        </button>
+                    </div>
+                    <p style="text-align:center;font-size:0.72rem;color:#94a3b8;margin-top:0.7rem;">🔒 Secured by
+                        256-bit SSL encryption</p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <style>
+        @keyframes pmSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(36px) scale(0.97);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .pm-method-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(79, 70, 229, 0.12);
+        }
+
+        .pm-method-card.selected {
+            border-color: #4f46e5 !important;
+            background: #f0f0ff !important;
+        }
+
+        .pax-form-card {
+            background: #f8fafc;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 1rem;
+        }
+
+        .pax-form-card input {
+            width: 100%;
+            padding: 0.55rem 0.8rem;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 9px;
+            font-size: 0.88rem;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.2s;
+            background: #fff;
+        }
+
+        .pax-form-card input:focus {
+            border-color: #4f46e5;
+        }
+    </style>
+
+</body>
+
+</html>
